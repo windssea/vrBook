@@ -81,7 +81,9 @@ async function prepareVR() {
       let requestedSession: XRSession | undefined;
       try {
         // The request must run directly from the click, before any other await.
-        requestedSession = await xr.requestSession("immersive-vr");
+        requestedSession = await xr.requestSession("immersive-vr", {
+          optionalFeatures: ["gaze-tracking", "hand-tracking"],
+        });
         session = requestedSession;
         requestedSession.addEventListener("end", () => {
           if (session !== requestedSession) return;

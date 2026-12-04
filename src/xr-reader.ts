@@ -1,7 +1,7 @@
 import {
   BufferGeometry, Color, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial,
   PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, Scene, Vector3,
-  WebGLRenderer, type XRTargetRaySpace,
+  WebGLRenderer,
 } from "three";
 import type { PageDirection, ReadingPage } from "./book";
 import { createPageSurface, type PageAction } from "./xr-page";
@@ -44,52 +44,84 @@ export function createImmersiveReader(bookTitle: string, turnPage: (direction: P
     panel.updateMatrixWorld(true);
   }
 
-  function pointAtPage(controller: XRTargetRaySpace) {
-    if (!panel.visible || !controller.visible) return;
-    controller.updateWorldMatrix(true, false);
-    raycaster.setFromXRController(controller);
+  function pointAtPage(pose: XRPose) {
+    const { position, orientation: rotation } = pose.transform;
+    raycaster.ray.origin.set(position.x, position.y, position.z);
+    orientation.set(rotation.x, rotation.y, rotation.z, rotation.w);
+    raycaster.ray.direction.set(0, 0, -1).applyQuaternion(orientation);
     const [hit] = raycaster.intersectObject(paper, false);
     if (!hit?.uv) return;
     return { distance: hit.distance, action: surface.findAction(hit.uv.x, hit.uv.y, currentPage) };
   }
 
+  function getGazePose(frame: XRFrame, space: XRReferenceSpace) {
+    // A browser can expose a head-directed gaze source without granting eye tracking.
+    if (frame.session.enabledFeatures?.includes("gaze-tracking") === false) return;
+    for (const input of frame.session.inputSources) {
+      if (input.targetRayMode === "gaze") return frame.getPose(input.targetRaySpace, space);
+    }
+  }
+
   const rayGeometry = new BufferGeometry().setFromPoints([new Vector3(), new Vector3(0, 0, -1)]);
   const idleRay = new LineBasicMaterial({ color: "#b7cde9" });
   const activeRay = new LineBasicMaterial({ color: "#f5bd79" });
-  const pointers = [0, 1].map((index) => {
-    const controller = renderer.xr.getController(index);
-    const ray = new Line(rayGeometry, idleRay);
-    controller.add(ray);
-    scene.add(controller);
+  const rays: Line<BufferGeometry, LineBasicMaterial>[] = [];
 
-    controller.addEventListener("select", () => {
-      const action = pointAtPage(controller)?.action;
-      if (action === "previous") turnPage(-1);
-      if (action === "next") turnPage(1);
-      if (action === "exit") {
-        void renderer.xr.getSession()?.end().catch((error) => {
-          console.warn("Could not end the WebXR session", error);
-        });
+  function drawPointerRays(frame: XRFrame, space: XRReferenceSpace) {
+    let nextHover: PageAction | undefined;
+    let rayIndex = 0;
+    for (const input of frame.session.inputSources) {
+      if (input.targetRayMode !== "tracked-pointer") continue;
+      const pose = frame.getPose(input.targetRaySpace, space);
+      if (!pose) continue;
+
+      let ray = rays[rayIndex++];
+      if (!ray) {
+        ray = new Line(rayGeometry, idleRay);
+        rays.push(ray);
+        scene.add(ray);
       }
-    });
-    return { controller, ray };
-  });
+      const { position, orientation: rotation } = pose.transform;
+      const hit = pointAtPage(pose);
+      ray.position.set(position.x, position.y, position.z);
+      ray.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+      ray.scale.z = hit?.distance ?? 3;
+      ray.material = hit?.action ? activeRay : idleRay;
+      ray.visible = true;
+      nextHover ??= hit?.action;
+    }
+    return nextHover;
+  }
+
+  function selectPage(event: XRInputSourceEvent) {
+    const space = renderer.xr.getReferenceSpace();
+    if (!panel.visible || !space) return;
+    const { frame, inputSource } = event;
+    const pose = getGazePose(frame, space) ?? frame.getPose(inputSource.targetRaySpace, space);
+    if (!pose) return;
+
+    const action = pointAtPage(pose)?.action;
+    if (action === "previous") turnPage(-1);
+    if (action === "next") turnPage(1);
+    if (action === "exit") {
+      void frame.session.end().catch((error) => {
+        console.warn("Could not end the WebXR session", error);
+      });
+    }
+  }
 
   function drawFrame(_time: number, frame?: XRFrame) {
     const space = renderer.xr.getReferenceSpace();
     if (!frame || !space) return;
     if (!panel.visible) {
       const pose = frame.getViewerPose(space);
-      if (pose) placePanel(pose);
+      if (!pose) return;
+      placePanel(pose);
     }
 
-    let nextHover: PageAction | undefined;
-    for (const { controller, ray } of pointers) {
-      const hit = pointAtPage(controller);
-      ray.scale.z = hit?.distance ?? 3;
-      ray.material = hit?.action ? activeRay : idleRay;
-      nextHover ??= hit?.action;
-    }
+    for (const ray of rays) ray.visible = false;
+    const gaze = getGazePose(frame, space);
+    const nextHover = gaze ? pointAtPage(gaze)?.action : drawPointerRays(frame, space);
     if (hovered !== nextHover) {
       hovered = nextHover;
       surface.draw(currentPage, hovered);
@@ -105,6 +137,8 @@ export function createImmersiveReader(bookTitle: string, turnPage: (direction: P
       renderer.setAnimationLoop(drawFrame);
       try {
         await renderer.xr.setSession(session);
+        session.addEventListener("select", selectPage);
+        session.addEventListener("end", () => session.removeEventListener("select", selectPage), { once: true });
       } catch (error) {
         renderer.setAnimationLoop(null);
         throw error;
