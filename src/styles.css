@@ -1,0 +1,205 @@
+:root {
+  color-scheme: dark;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  background: #101a30;
+  color: #e8edf6;
+  --paper: #f0f3f7;
+  --ink: #182841;
+  --muted: #a6b6cf;
+  --accent: #f5bd79;
+  --reading-font: "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 280px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 46%, #344a69 0%, transparent 62%),
+    #101a30;
+}
+
+body::before {
+  position: fixed;
+  inset: 50% 0 0;
+  pointer-events: none;
+  content: "";
+  background: repeating-linear-gradient(to bottom, transparent 0 39px, #9fb6da12 39px 40px);
+  mask-image: linear-gradient(transparent, #000);
+}
+
+button {
+  padding: 0.65rem 1rem;
+  min-height: 44px;
+  border: 1px solid #a6b6cf55;
+  border-radius: 7px;
+  background: #111d32b8;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+
+.topbar {
+  position: relative;
+  display: flex;
+  min-height: 74px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem clamp(1rem, 4vw, 3.5rem);
+  border-bottom: 1px solid #a6b6cf2e;
+  background: #101a30b8;
+}
+
+.wordmark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--reading-font);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.book-mark {
+  display: inline-block;
+  width: 23px;
+  height: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--accent) 50%, transparent calc(50% + 0.5px));
+}
+
+.vr-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.8rem;
+  text-align: right;
+}
+
+#vr-status {
+  order: -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.vr-button { flex: none; }
+
+.vr-button:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #221c14;
+  font-weight: 650;
+}
+
+.vr-button:hover:not(:disabled) { background: #ffd59f; }
+
+.vr-button:disabled { opacity: 0.72; }
+
+.reading-stage {
+  isolation: isolate;
+  display: grid;
+  min-height: calc(100svh - 74px);
+  justify-items: center;
+  align-content: center;
+  padding: clamp(1.5rem, 5vh, 4rem) 1rem 1.75rem;
+}
+
+.paper {
+  width: min(100%, 600px);
+  min-height: 465px;
+  padding: clamp(1.6rem, 6vw, 3.75rem);
+  border: 1px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 30px 90px #071120a8, 0 3px 12px #101a3055;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.paper-header {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #cbd4e2;
+  color: #435873;
+  font-size: 0.875rem;
+  letter-spacing: 0.13em;
+}
+
+#progress { font-variant-numeric: tabular-nums; }
+
+h1 {
+  margin: 2rem 0 1.35rem;
+  font-family: var(--reading-font);
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.25;
+  letter-spacing: 0.045em;
+}
+
+#page-body {
+  font-family: var(--reading-font);
+  font-size: clamp(1.0625rem, 2.6vw, 1.25rem);
+  line-height: 1.95;
+  line-break: strict;
+}
+
+#page-body p { margin: 0 0 0.85em; }
+#page-body p:last-child { margin-bottom: 0; }
+
+.pagination {
+  display: grid;
+  grid-template-columns: 1fr minmax(3rem, max-content) 1fr;
+  width: min(100%, 360px);
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1.35rem;
+  text-align: center;
+}
+
+#progress { color: var(--muted); }
+
+.keyboard-hint {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+kbd {
+  display: inline-grid;
+  min-width: 1.25rem;
+  place-items: center;
+  margin-inline: 0.1rem;
+  border: 1px solid #a6b6cf55;
+  border-radius: 3px;
+  font: inherit;
+}
+
+@media (max-width: 480px) {
+  .paper { min-height: 390px; }
+  .vr-controls { gap: 0.5rem; }
+  #vr-status { max-width: 7rem; }
+  .pagination { gap: 0.45rem; }
+  .pagination button { padding-inline: 0.45rem; }
+}
+
+@media (pointer: coarse) { .keyboard-hint { display: none; } }

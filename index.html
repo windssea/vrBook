@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101a30" />
+    <title>夜读</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wordmark"><span class="book-mark" aria-hidden="true"></span>夜读</div>
+      <div class="vr-controls">
+        <button id="vr-button" class="vr-button" type="button" aria-describedby="vr-status" disabled>进入 VR</button>
+        <p id="vr-status" role="status">正在检测 WebXR…</p>
+      </div>
+    </header>
+
+    <main class="reading-stage">
+      <article class="paper" aria-labelledby="page-title">
+        <header class="paper-header">
+          <span id="book-title"></span>
+        </header>
+        <h1 id="page-title"></h1>
+        <div id="page-body"></div>
+      </article>
+      <nav class="pagination" aria-label="翻页">
+        <button id="previous" type="button"><span aria-hidden="true">←</span> 上一页</button>
+        <output id="progress" aria-live="polite"></output>
+        <button id="next" type="button">下一页 <span aria-hidden="true">→</span></button>
+      </nav>
+      <p class="keyboard-hint">按 <kbd>←</kbd> <kbd>→</kbd> 翻页</p>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

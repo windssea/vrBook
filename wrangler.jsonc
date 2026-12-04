@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vrbook",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./dist"
+  },
+  "routes": [
+    { "pattern": "vr.book.nanokid.win", "custom_domain": true }
+  ]
+}
